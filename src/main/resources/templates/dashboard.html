@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <title>UPI Offline Mesh — Demo</title>
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <style>
         * { box-sizing: border-box; }
         body {
@@ -154,6 +156,17 @@
 </div>
 
 <script>
+function getCsrfHeaders() {
+    const token = document.querySelector('meta[name="_csrf"]').content;
+    const headerName = document.querySelector(
+        'meta[name="_csrf_header"]'
+    ).content;
+
+    return {
+        [headerName]: token
+    };
+}
+
 function log(msg) {
     const el = document.getElementById('log');
     el.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg + '\n' + el.textContent;
@@ -197,43 +210,91 @@ async function refresh() {
 }
 
 async function sendPacket() {
-    const body = {
-        senderVpa: document.getElementById('senderVpa').value,
-        receiverVpa: document.getElementById('receiverVpa').value,
-        amount: parseFloat(document.getElementById('amount').value),
-        pin: document.getElementById('pin').value,
-        ttl: 5,
-        startDevice: 'phone-alice'
-    };
-    const r = await fetch('/api/demo/send', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(body)
-    }).then(r => r.json());
-    log(`📤 Packet ${r.packetId.substring(0,8)} encrypted & injected at ${r.injectedAt} (TTL ${r.ttl})`);
-    log(`   ciphertext (truncated): ${r.ciphertextPreview}`);
-    refresh();
+    try {
+        const body = {
+            senderVpa: document.getElementById('senderVpa').value,
+            receiverVpa: document.getElementById('receiverVpa').value,
+            amount: parseFloat(document.getElementById('amount').value),
+            pin: document.getElementById('pin').value,
+            ttl: 5,
+            startDevice: 'phone-alice'
+        };
+        const response = await fetch('/api/demo/send', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...getCsrfHeaders()
+            },
+            body: JSON.stringify(body)
+        });
+        if (!response.ok) {
+            throw new Error(`Server returned ${response.status}`);
+        }
+        const r = await response.json();
+        log(`📤 Packet ${r.packetId.substring(0, 8)} encrypted & injected at ${r.injectedAt} (TTL ${r.ttl})`);
+        log(`   ciphertext (truncated): ${r.ciphertextPreview}`);
+        refresh();
+    } catch (error) {
+        log(`❌ Payment failed: ${error.message}`);
+        console.error(error);
+    }
 }
 
 async function gossip() {
-    const r = await fetch('/api/mesh/gossip', {method: 'POST'}).then(r => r.json());
-    log(`🔄 Gossip: ${r.transfers} transfer(s) — ${JSON.stringify(r.deviceCounts)}`);
-    refresh();
+    try {
+        const response = await fetch('/api/mesh/gossip', {
+            method: 'POST',
+            headers: getCsrfHeaders()
+        });
+        if (!response.ok) {
+            throw new Error(`Server returned ${response.status}`);
+        }
+        const r = await response.json();
+        log(`🔄 Gossip: ${r.transfers} transfer(s) — ${JSON.stringify(r.deviceCounts)}`);
+        refresh();
+    } catch (error) {
+        log(`❌ Gossip failed: ${error.message}`);
+        console.error(error);
+    }
 }
 
 async function flushBridges() {
-    const r = await fetch('/api/mesh/flush', {method: 'POST'}).then(r => r.json());
-    log(`📡 ${r.uploadsAttempted} bridge upload(s):`);
-    r.results.forEach(res => {
-        log(`   ${res.bridgeNode} packet ${res.packetId} → ${res.outcome}` +
-            (res.reason ? ` (${res.reason})` : ''));
-    });
-    refresh();
+    try {
+        const response = await fetch('/api/mesh/flush', {
+            method: 'POST',
+            headers: getCsrfHeaders()
+        });
+        if (!response.ok) {
+            throw new Error(`Server returned ${response.status}`);
+        }
+        const r = await response.json();
+        log(`📡 ${r.uploadsAttempted} bridge upload(s):`);
+        r.results.forEach(res => {
+            log(`   ${res.bridgeNode} packet ${res.packetId} → ${res.outcome}` +
+                (res.reason ? ` (${res.reason})` : ''));
+        });
+        refresh();
+    } catch (error) {
+        log(`❌ Bridge upload failed: ${error.message}`);
+        console.error(error);
+    }
 }
 
 async function resetMesh() {
-    await fetch('/api/mesh/reset', {method: 'POST'});
-    log('🗑 mesh + idempotency cache cleared');
-    refresh();
+    try {
+        const response = await fetch('/api/mesh/reset', {
+            method: 'POST',
+            headers: getCsrfHeaders()
+        });
+        if (!response.ok) {
+            throw new Error(`Server returned ${response.status}`);
+        }
+        log('🗑 mesh + idempotency cache cleared');
+        refresh();
+    } catch (error) {
+        log(`❌ Mesh reset failed: ${error.message}`);
+        console.error(error);
+    }
 }
 
 refresh();

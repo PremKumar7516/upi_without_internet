@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | UPI Offline Mesh</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #0d1117;
+            color: #e6edf3;
+            font-family: 'Segoe UI', sans-serif;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #f0f6fc;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #8b949e;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 28px;
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 7px;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 11px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #e6edf3;
+            font-size: 14px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #58a6ff;
+        }
+
+        button {
+            width: 100%;
+            padding: 11px;
+            margin-top: 22px;
+            background: #238636;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:hover { background: #2ea043; }
+
+        .message {
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .error {
+            background: #3d1717;
+            color: #ff7b72;
+        }
+
+        .success {
+            background: #12351d;
+            color: #7ee787;
+        }
+
+        .demo {
+            margin-top: 20px;
+            padding: 14px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .demo strong { color: #58a6ff; }
+
+        .footer {
+            text-align: center;
+            color: #8b949e;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        a { color: #58a6ff; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>📡 UPI Offline Mesh</h1>
+    <p class="subtitle">Sign in to access the offline payment simulator</p>
+
+    <div class="card">
+
+        <div th:if="${param.error}" class="message error">
+            Invalid username or password.
+        </div>
+
+        <div th:if="${param.logout}" class="message success">
+            You have been logged out successfully.
+        </div>
+
+        <div th:if="${success}" class="message success"
+             th:text="${success}"></div>
+
+        <div th:if="${error}" class="message error"
+             th:text="${error}"></div>
+
+        <form th:action="@{/login}" method="post">
+
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username"
+                   placeholder="Enter your username" required autofocus>
+
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password"
+                   placeholder="Enter your password" required>
+
+            <button type="submit">Login</button>
+        </form>
+
+        <div class="demo">
+            <strong>Demo Account</strong><br>
+            Username: demo<br>
+            Password: Demo@12345
+        </div>
+
+    </div>
+
+    <div class="footer">
+        Don't have an account?
+        <a th:href="@{/register}">Create one</a>
+    </div>
+
+</div>
+</body>
+</html>
